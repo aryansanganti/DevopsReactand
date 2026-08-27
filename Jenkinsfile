@@ -1,6 +1,10 @@
 pipeline {
     agent any
 
+    environment {
+        PATH = "/opt/homebrew/bin:${env.PATH}"
+    }
+
     stages {
 
         stage('Checkout') {
@@ -11,23 +15,38 @@ pipeline {
 
         stage('Install Dependencies') {
             steps {
-                sh 'npm install'
+                sh '''
+                    node -v
+                    npm -v
+                    npm install
+                '''
             }
         }
 
         stage('Start React App') {
             steps {
                 sh '''
-                    nohup npm start > react.log 2>&1 &
-                    sleep 15
+                    npm start > react.log 2>&1 &
+                    sleep 10
                 '''
             }
         }
 
         stage('Run Selenium Test') {
             steps {
-                sh 'node tests/test.js'
+                sh '''
+                    echo "Running Selenium tests..."
+                    python3 selenium_test.py
+                '''
             }
+        }
+    }
+
+    post {
+        always {
+            sh '''
+                pkill -f "react-scripts" || true
+            '''
         }
     }
 }
